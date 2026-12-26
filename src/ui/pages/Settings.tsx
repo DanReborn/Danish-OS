@@ -1,10 +1,11 @@
-import { Download, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Download, FileText, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { fmtDate, fmtMinutes, today } from '../../domain/dates';
+import { buildAiExport } from '../../domain/aiExport';
+import { addDays, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import type { ThemePreference } from '../../domain/types';
 import { useStore } from '../../state/store';
 import { useFeedback } from '../components/feedback';
-import { Button, Card, Empty, IconButton, PageHeader, Segmented } from '../components/ui';
+import { Button, Card, Empty, Field, IconButton, PageHeader, Segmented } from '../components/ui';
 import { download } from '../download';
 import { WidgetConfigurator } from './Dashboard';
 
@@ -68,20 +69,23 @@ export function SettingsPage() {
           <ul className="space-y-2 text-sm text-muted">
             <li className="flex gap-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-ok" />
-              Alle Daten liegen ausschließlich lokal in der IndexedDB dieses Browsers. Kein Konto, keine Übertragung, keine Tracker.
+              <span>Alle Daten liegen ausschließlich lokal auf diesem Gerät. Kein Konto, keine Übertragung, keine Tracker.</span>
             </li>
             <li className="flex gap-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-ok" />
-              Dauerhafte Speicherung: {persisted == null ? 'wird geprüft' : persisted ? 'vom Browser bestätigt' : 'nicht garantiert – regelmäßige Backups empfohlen'}.
+              <span>Dauerhafte Speicherung: {persisted == null ? 'wird geprüft' : persisted ? 'bestätigt' : 'nicht garantiert – regelmäßige Backups empfohlen'}.</span>
             </li>
             <li className="flex gap-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-ok" />
-              Geräteübergreifende Synchronisation: <strong className="font-medium text-ink">deaktiviert</strong> (technisch vorbereitet, wird nie ungefragt aktiviert).
+              <span>
+                Geräteübergreifende Synchronisation: <strong className="font-medium text-ink">deaktiviert</strong> (technisch vorbereitet, wird nie ungefragt
+                aktiviert).
+              </span>
             </li>
           </ul>
         </Card>
 
-        <Card title="Backup" subtitle="Vollständige Sicherung aller Daten als JSON">
+        <Card title="Backup" subtitle="Vollständige Sicherung aller Daten als JSON – auch für den Umzug auf einen anderen Mac">
           <div className="flex flex-wrap gap-2">
             <Button
               variant="primary"
@@ -120,6 +124,8 @@ export function SettingsPage() {
           )}
           <p className="mt-3 text-xs text-faint">CSV-Exporte von Statistiken findest du unter „Statistik“.</p>
         </Card>
+
+        <AiExportCard />
 
         <Card title="Dashboard-Widgets">
           <WidgetConfigurator />
@@ -211,6 +217,63 @@ function DangerZone() {
         >
           Alles löschen
         </Button>
+      </div>
+    </Card>
+  );
+}
+
+const RANGES = [
+  { value: 'all', label: 'Alle Daten', days: null },
+  { value: '30', label: 'Letzte 30 Tage', days: 30 },
+  { value: '90', label: 'Letzte 90 Tage', days: 90 },
+  { value: '365', label: 'Letztes Jahr', days: 365 },
+] as const;
+
+/** Lesbarer Markdown-Export als Quelle für NotebookLM, ChatGPT & Co. */
+function AiExportCard() {
+  const { data } = useStore();
+  const { toast } = useFeedback();
+  const [range, setRange] = useState<(typeof RANGES)[number]['value']>('all');
+  const [includeJournal, setIncludeJournal] = useState(true);
+  const [includeActivityLog, setIncludeActivityLog] = useState(true);
+
+  const run = () => {
+    const days = RANGES.find((r) => r.value === range)!.days;
+    const to = today();
+    const text = buildAiExport(data, { from: days ? addDays(to, -(days - 1)) : null, to, includeJournal, includeActivityLog });
+    download(`danish-os-ki-export-${to}.md`, text, 'text/markdown;charset=utf-8');
+    toast('KI-Export erstellt');
+  };
+
+  return (
+    <Card title="KI-Export (NotebookLM, ChatGPT …)" subtitle="Ein lesbares Markdown-Dokument mit allen Daten und Erklärungen – zum Hochladen als Quelle.">
+      <div className="space-y-4">
+        <Field label="Zeitraum">
+          <select className="input" value={range} onChange={(e) => setRange(e.target.value as typeof range)}>
+            {RANGES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={includeJournal} onChange={(e) => setIncludeJournal(e.target.checked)} />
+          <span>
+            Persönliche Reflexionen einschließen
+            <span className="block text-xs text-faint">Private Texte – nur aktivieren, wenn du sie bewusst teilen möchtest.</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={includeActivityLog} onChange={(e) => setIncludeActivityLog(e.target.checked)} />
+          <span>Vollständiges Aktivitätsprotokoll einschließen</span>
+        </label>
+        <Button variant="primary" onClick={run}>
+          <FileText size={15} /> Als Markdown exportieren
+        </Button>
+        <p className="text-xs text-faint">
+          Die Datei wird nur auf deinem Gerät erzeugt. Erst wenn du sie selbst bei einem KI-Dienst hochlädst, verlässt sie das Gerät.
+        </p>
       </div>
     </Card>
   );

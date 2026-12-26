@@ -33,6 +33,28 @@ Weitere Befehle:
 Für den Produktions-Build reicht ein beliebiger statischer Webserver, der `dist/`
 ausliefert. Einen Server oder eine Datenbank braucht die App nicht.
 
+### Als Mac-App (Danish OS.app)
+
+```bash
+npm run app:build    # → release/Danish OS-darwin-universal/Danish OS.app + release/Danish-OS-<version>-mac.zip
+npm run app:dev      # App lokal starten, ohne zu paketieren
+```
+
+Die App ist ein **Universal Binary** und läuft auf Apple-Silicon- und Intel-Macs.
+Sie funktioniert komplett offline, Netzwerkzugriffe sind technisch gesperrt. Die
+Daten liegen unter `~/Library/Application Support/Danish OS`.
+
+**Auf einen anderen Mac übertragen:**
+
+1. `release/Danish-OS-<version>-mac.zip` übertragen, z. B. per AirDrop, USB-Stick oder Cloud.
+2. Auf dem Ziel-Mac das ZIP entpacken und `Danish OS.app` in den Ordner *Programme* ziehen.
+3. Beim ersten Start meldet macOS, dass der Entwickler nicht verifiziert ist. Die App
+   ist lokal gebaut und nicht bei Apple notarisiert.
+   Lösung: *Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“*.
+   Alternativ im Terminal: `xattr -dr com.apple.quarantine "/Applications/Danish OS.app"`
+4. Bestehende Daten mitnehmen: auf dem alten Gerät *Einstellungen → Backup → Exportieren*,
+   auf dem neuen Gerät *Einstellungen → Backup → Importieren*.
+
 ---
 
 ## Funktionsumfang (MVP, Phasen 1–4)
@@ -47,6 +69,7 @@ ausliefert. Einen Server oder eine Datenbank braucht die App nicht.
 | **Reflexion** | Private Einträge vom Typ Tag, Woche oder Erkenntnis, mit optionaler Stimmung. Einträge können mit Zielen verknüpft werden. Die Übersicht ist chronologisch nach Monaten gegliedert. Volltextsuche über Text, Titel und verknüpfte Ziele, dazu ein Typfilter. |
 | **Wochenreview** | Wird automatisch erzeugt und zeigt: erreichte Meilensteine, investierte Zeit pro Bereich im Vergleich zur Vorwoche, Fortschritt der wichtigsten Ziele mit ihrem Beitrag in dieser Woche und nicht erreichte Wochenziele. Dazu kommen ein Feld für die persönliche Reflexion und die Planung von bis zu fünf Prioritäten für die kommende Woche. Über die Navigation lassen sich frühere Wochen ansehen. |
 | **Einstellungen** | Light-, Dark- oder System-Modus, Dashboard-Widgets, JSON-Backup (Export und Import mit vollständiger Validierung), Papierkorb (wiederherstellen oder endgültig löschen) und das Zurücksetzen aller Daten. |
+| **KI-Export** | Ein selbsterklärendes Markdown-Dokument als Quelle für NotebookLM, ChatGPT o. Ä. Es enthält eine Lesehilfe zum Datenmodell, eine Gesamtübersicht, alle Bereiche und Ziele mit Fortschritt und Meilensteinen, Wochenübersichten mit Wochenprioritäten, Tagesprioritäten, Reflexionen und das Aktivitätsprotokoll. Zeitraum, Reflexionen und Protokoll sind wählbar. |
 | **Mobil** | Responsives Layout ab 320 px Breite, Menü als ausklappbare Sidebar und schwebender „+“-Button zum Erfassen. |
 
 ### Datenprinzipien
@@ -76,6 +99,7 @@ src/
 │   ├── progress.ts     Fortschritt je Zieltyp, historische Zielentwicklung, Fristen
 │   ├── stats.ts        Statistik-Engine (Zeitreihen, Verteilung, Soll/Ist, Regelmäßigkeit, Kennzahlen, CSV)
 │   ├── review.ts       Wochenreview, Reflexionssuche
+│   ├── aiExport.ts     KI-Export als Markdown (NotebookLM, ChatGPT …)
 │   ├── selectors.ts    Abgeleitete Sichten (aktive Bereiche/Ziele), Werteprotokoll
 │   └── validation.ts   Backup-Validierung (Struktur, Wertebereiche, IDs, Referenzen)
 ├── data/             Persistenz
@@ -89,7 +113,10 @@ src/
     ├── forms/          Formulare für Bereich, Ziel und Aktivität (inkl. globaler Schnellerfassung)
     ├── widgets/        Dashboard-Widgets (Registry: WidgetType → Komponente)
     └── pages/          Cockpit, Zeiterfassung, Ziele, Lebensbereiche, Statistik, Wochenreview, Reflexion, Einstellungen
-tests/                Vitest: Domänenlogik + Repository-Lebenszyklus + Backup-Roundtrip
+electron/main.cjs     Mac-App-Hülle: eigenes Protokoll danish://, Netzwerk gesperrt, ein Fenster
+scripts/package-mac.mjs  Paketierung als Universal-App + ZIP (ad-hoc signiert)
+build/                App-Icon (SVG → icns)
+tests/                Vitest: Domänenlogik + Repository-Lebenszyklus + Backup-Roundtrip + KI-Export
 ```
 
 **Schichtung.** `domain` hängt von keiner anderen Schicht ab. `data` kennt nur
