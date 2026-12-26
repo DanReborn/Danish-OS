@@ -5,9 +5,12 @@ Zielverfolgung, Zeiterfassung und Fortschrittsanalyse. Der Aufbau orientiert sic
 an einem Fahrzeug-Cockpit: wenige präzise Instrumente, klare Linien, ein einziger
 roter Akzent als „Zeiger“. Das Design folgt einem ruhigen skandinavischen Stil.
 
-Die App läuft vollständig lokal im Browser. Sie braucht kein Benutzerkonto und
-stellt keine Netzwerkverbindungen her. Alle Daten liegen in der IndexedDB des
-Browsers.
+Die App läuft lokal im Browser und braucht kein Benutzerkonto. Alle Daten liegen
+in der IndexedDB des jeweiligen Geräts. Optional lassen sich mehrere Geräte
+(iPhone, Mac) über die **eigene Dropbox** synchronisieren. Das geschieht nur, wenn
+du Dropbox ausdrücklich verbindest.
+
+**Online-Version (installierbar als App):** https://danreborn.github.io/Danish-OS/
 
 ---
 
@@ -55,6 +58,68 @@ Daten liegen unter `~/Library/Application Support/Danish OS`.
 4. Bestehende Daten mitnehmen: auf dem alten Gerät *Einstellungen → Backup → Exportieren*,
    auf dem neuen Gerät *Einstellungen → Backup → Importieren*.
 
+### Als App auf iPhone und Mac (PWA) – empfohlen
+
+Die gehostete Version ist eine installierbare Web-App. Sie funktioniert nach dem
+ersten Laden auch offline.
+
+**iPhone (Safari):**
+1. https://danreborn.github.io/Danish-OS/ in **Safari** öffnen.
+2. Teilen-Symbol (□↑) → **„Zum Home-Bildschirm“** → „Als Web-App öffnen“ aktiviert lassen → **Hinzufügen**.
+3. Danish OS ab jetzt immer über das Icon auf dem Home-Bildschirm starten. Es läuft
+   dann im Vollbild ohne Safari-Leisten und hat einen eigenen Datenspeicher.
+
+**Mac (Safari, macOS 14+):**
+1. Die URL in Safari öffnen → Menü **Ablage → „Zum Dock hinzufügen …“**.
+2. Danish OS erscheint im Dock und in *Programme* wie eine normale App.
+
+*Wichtig:* Jede installierte App hat ihren **eigenen** Speicher. Ein Safari-Tab und
+die Home-Bildschirm-App teilen keine Daten. Deshalb immer die installierte App nutzen.
+
+### Synchronisation über Dropbox (kostenlos)
+
+Alle Geräte lesen und schreiben eine einzige Datei
+`Apps/<App-Name>/danish-os-sync.json` in **deiner** Dropbox. Es gibt keinen eigenen
+Server, und niemand außer dir und Dropbox sieht die Daten. Der kostenlose
+Dropbox-Basic-Tarif reicht aus.
+
+**Einmalig: Dropbox-App anlegen (ca. 3 Minuten)**
+1. https://www.dropbox.com/developers/apps → **Create app**.
+2. *Scoped access* → *App folder* → Name, z. B. `DanishOS-<dein-name>` → **Create app**.
+3. Reiter **Permissions**: `files.content.read` und `files.content.write` anhaken → **Submit**.
+4. Reiter **Settings**: den **App key** kopieren. Er ist nicht geheim, ein Redirect-URI ist nicht nötig.
+
+**Auf jedem Gerät:**
+1. *Einstellungen → Synchronisation*: App key einfügen (nur beim ersten Mal; alternativ
+   beim Build als `VITE_DROPBOX_APP_KEY` in `.env` hinterlegen).
+2. **„1. Bei Dropbox anmelden“** → erlauben → den angezeigten **Code kopieren**.
+3. Zurück in Danish OS: Code einfügen → **Verbinden**.
+4. Auf einem **zweiten Gerät** bei der Ersteinrichtung nicht „Bereiche übernehmen“
+   wählen, sondern unten **„Danish OS schon auf einem anderen Gerät?“**. Sonst entstehen
+   doppelte Bereiche.
+
+**Verhalten:** Danish OS synchronisiert beim Start, beim Zurückkehren in die App,
+4 Sekunden nach jeder Änderung und alle 2 Minuten. Offline erfasste Daten werden
+später zusammengeführt. Gleichzeitige Änderungen an *verschiedenen* Einträgen gehen
+nie verloren. Wird *derselbe* Eintrag auf zwei Geräten geändert, gewinnt die zuletzt
+gespeicherte Änderung. Endgültig Gelöschtes bleibt auf allen Geräten gelöscht. Ein
+Backup-Import oder „Alles zurücksetzen“ wirkt auf allen verbundenen Geräten.
+Darstellung, Widgets und Timer bleiben pro Gerät.
+
+*Hinweis:* Firmennetzwerke blockieren Dropbox teilweise. Dann zeigt Danish OS einen
+Sync-Fehler, lokal funktioniert die App aber weiter. Die Mac-App (Electron) ist
+bewusst komplett offline und unterstützt keine Synchronisation.
+
+**Bestehende Daten umziehen:** im alten Danish OS (localhost oder Mac-App)
+*Einstellungen → Backup → Exportieren* wählen und in der installierten App
+*Importieren*. Danach Dropbox verbinden.
+
+### Veröffentlichen (GitHub Pages)
+
+```bash
+npm run deploy   # Build + Push von dist/ auf den Branch gh-pages
+```
+
 ---
 
 ## Funktionsumfang (MVP, Phasen 1–4)
@@ -92,7 +157,7 @@ Daten liegen unter `~/Library/Application Support/Danish OS`.
 ```
 src/
 ├── domain/           Datenmodell + reine Geschäftslogik (ohne React, ohne Browser-APIs)
-│   ├── types.ts        Entitäten, Backup-Format, Erweiterungspunkte (SyncAdapter, ReflectionAnalyzer)
+│   ├── types.ts        Entitäten, Backup-Format, Sync-Format, Erweiterungspunkt ReflectionAnalyzer
 │   ├── defaults.ts     Vorschläge für die Ersteinrichtung, Widget-Katalog, Beschriftungen
 │   ├── factories.ts    Erzeugung neuer Entitäten mit Standardwerten
 │   ├── dates.ts        Datums- und Wochenlogik (ISO-Wochen, lokale Zeitzone), deutsche Formatierung
@@ -101,12 +166,18 @@ src/
 │   ├── review.ts       Wochenreview, Reflexionssuche
 │   ├── aiExport.ts     KI-Export als Markdown (NotebookLM, ChatGPT …)
 │   ├── selectors.ts    Abgeleitete Sichten (aktive Bereiche/Ziele), Werteprotokoll
+│   ├── sync.ts         Sync-Zusammenführung: Last-Writer-Wins je Datensatz, Tombstones, Referenzbereinigung
 │   └── validation.ts   Backup-Validierung (Struktur, Wertebereiche, IDs, Referenzen)
 ├── data/             Persistenz
-│   ├── db.ts           IndexedDB-Schema (via `idb`), ein Object Store je Entität
-│   └── repository.ts   CRUD, Archivieren, Papierkorb, kaskadierendes Löschen, atomarer Import
+│   ├── db.ts           IndexedDB-Schema (via `idb`), ein Object Store je Entität + Tombstones (v2)
+│   └── repository.ts   CRUD, Archivieren, Papierkorb, kaskadierendes Löschen, atomarer Import, applyMerge
+├── sync/
+│   ├── engine.ts       syncOnce: lesen → zusammenführen → mit Revision hochladen (Konflikt → erneut)
+│   └── dropbox.ts      Dropbox-Client: OAuth PKCE (Code-Eingabe), Token-Refresh, Datei mit Revision
 ├── state/
-│   └── store.tsx       React-Context: verbindet UI mit Repository + Domäne (IndexedDB = Single Source of Truth)
+│   ├── store.tsx       React-Context: verbindet UI mit Repository + Domäne (IndexedDB = Single Source of Truth)
+│   └── sync.tsx        Sync-Auslöser (Start, Sichtbarkeit, Online, nach Änderungen, Intervall) + Status
+├── sw-template.js    Service Worker (Offline-Cache der App-Dateien; wird beim Build erzeugt)
 └── ui/               Darstellung
     ├── App.tsx         Shell: Sidebar, Hash-Routing, Theme, Onboarding-Weiche
     ├── components/     Wiederverwendbare Bausteine (Card, Modal, Gauge, ProgressView, Diagramme, Timer, Toast/Confirm)
@@ -115,8 +186,10 @@ src/
     └── pages/          Cockpit, Zeiterfassung, Ziele, Lebensbereiche, Statistik, Wochenreview, Reflexion, Einstellungen
 electron/main.cjs     Mac-App-Hülle: eigenes Protokoll danish://, Netzwerk gesperrt, ein Fenster
 scripts/package-mac.mjs  Paketierung als Universal-App + ZIP (ad-hoc signiert)
+scripts/deploy-pages.mjs Veröffentlichung auf GitHub Pages
+public/               PWA-Manifest und App-Icons
 build/                App-Icon (SVG → icns)
-tests/                Vitest: Domänenlogik + Repository-Lebenszyklus + Backup-Roundtrip + KI-Export
+tests/                Vitest: Domänenlogik, Repository-Lebenszyklus, Backup, KI-Export, Zwei-Geräte-Sync
 ```
 
 **Schichtung.** `domain` hängt von keiner anderen Schicht ab. `data` kennt nur
@@ -141,11 +214,10 @@ tabellarisch gesetzt, damit Werte ruhig stehen.
 
 ### Erweiterbarkeit
 
-* **Synchronisation (vorbereitet, deaktiviert):** `SyncAdapter` in
-  `domain/types.ts` definiert `push(snapshot)` und `pull()` auf Basis des
-  vollständigen `DataSnapshot`. Das Repository stellt dafür `loadAll()` und
-  `replaceAll()` bereit. In den Einstellungen ist Sync fest auf
-  `enabled: false` gesetzt. Auch ein Backup-Import kann ihn nicht aktivieren.
+* **Weitere Sync-Ziele:** `RemoteStore` in `sync/engine.ts` hat nur zwei Methoden
+  (`read`, `write` mit Revision). Google Drive, WebDAV/Nextcloud oder ein eigener
+  Server lassen sich daher als weitere Adapter ergänzen. Die Zusammenführung
+  (`domain/sync.ts`) bleibt unverändert.
 * **KI-Reflexionsanalyse (nicht in v1):** Die Schnittstelle `ReflectionAnalyzer`
   nimmt Reflexionen und Ziele entgegen. Über `runsLocally` lässt sich ein lokales
   Modell von einem externen Dienst unterscheiden, der eine ausdrückliche
@@ -157,7 +229,10 @@ tabellarisch gesetzt, damit Werte ruhig stehen.
 
 ## Datenschutz
 
-* Keine externen Requests, keine Tracker und keine Schriften aus dem Netz.
+* Keine Tracker, keine Schriften aus dem Netz. Externe Requests gehen ausschließlich
+  an Dropbox und nur, wenn du die Synchronisation selbst verbunden hast. Die
+  Sync-Datei ist unverschlüsselt und liegt in deiner Dropbox. Sie enthält auch
+  Reflexionen und Finanzkennzahlen.
 * Die App fordert beim Browser dauerhaften Speicher an
   (`navigator.storage.persist()`). Der Status steht unter Einstellungen.
 * Backups sind unverschlüsselte JSON-Dateien. Sie enthalten auch private

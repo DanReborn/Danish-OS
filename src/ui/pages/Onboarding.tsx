@@ -35,7 +35,7 @@ export function Onboarding() {
       <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Dein persönliches Management-Cockpit</h1>
       <p className="mt-3 max-w-xl text-muted">
         Wähle die Lebensbereiche, die du steuern möchtest. Das sind nur Vorschläge – du kannst sie jederzeit umbenennen, umfärben,
-        sortieren, archivieren, löschen oder eigene ergänzen. Alle Daten bleiben ausschließlich auf diesem Gerät.
+        sortieren, archivieren, löschen oder eigene ergänzen. Alle Daten bleiben auf diesem Gerät – optional synchronisiert über deine eigene Dropbox.
       </p>
 
       <ul className="mt-8 grid gap-2 sm:grid-cols-2">
