@@ -1,0 +1,154 @@
+# Danish OS – Personal Management Cockpit
+
+Danish OS ist ein persönliches Management-Informationssystem für Lebensplanung,
+Zielverfolgung, Zeiterfassung und Fortschrittsanalyse. Der Aufbau orientiert sich
+an einem Fahrzeug-Cockpit: wenige präzise Instrumente, klare Linien, ein einziger
+roter Akzent als „Zeiger“. Das Design folgt einem ruhigen skandinavischen Stil.
+
+Die App läuft vollständig lokal im Browser. Sie braucht kein Benutzerkonto und
+stellt keine Netzwerkverbindungen her. Alle Daten liegen in der IndexedDB des
+Browsers.
+
+---
+
+## Installation und lokaler Start
+
+Voraussetzung: **Node.js ≥ 20** (getestet mit Node 26) und npm.
+
+```bash
+cd Danish-OS
+npm install          # Abhängigkeiten installieren
+npm run dev          # Entwicklungsserver → http://localhost:5173
+```
+
+Weitere Befehle:
+
+| Befehl              | Zweck                                                   |
+| ------------------- | ------------------------------------------------------- |
+| `npm run build`     | Typprüfung + Produktions-Build nach `dist/`             |
+| `npm run preview`   | Produktions-Build lokal ausliefern                      |
+| `npm test`          | Unit- und Integrationstests (Vitest, fake-indexeddb)    |
+| `npm run typecheck` | Nur TypeScript-Prüfung                                  |
+
+Für den Produktions-Build reicht ein beliebiger statischer Webserver, der `dist/`
+ausliefert. Einen Server oder eine Datenbank braucht die App nicht.
+
+---
+
+## Funktionsumfang (MVP, Phasen 1–4)
+
+| Bereich | Inhalt |
+| --- | --- |
+| **Cockpit (Dashboard)** | Vier Rundinstrumente zeigen Wochenzeit gegen Wochenbudget, erledigte Tagesprioritäten, den durchschnittlichen Zielfortschritt messbarer Ziele und die aktuelle Aktivitätsserie. Dazu kommen konfigurierbare Widgets: Schnellerfassung mit Timer und Gewohnheits-Check-ins, höchstens drei Tagesprioritäten, Lebensbereiche, Zielfortschritt, Fristen und Meilensteine (30 Tage, überfällige rot markiert), Aktivität der Woche, Zeitverteilung, Soll/Ist, Regelmäßigkeit und eigene Kennzahlen. Unter „Dashboard anpassen“ lassen sich Widgets ein- und ausblenden und neu anordnen. |
+| **Lebensbereiche** | Beim ersten Start werden zehn Bereiche vorgeschlagen und einzeln ausgewählt. Danach liegen sie nur noch als Daten vor. Bereiche lassen sich anlegen, umbenennen und mit Farbe und Icon versehen. Außerdem können sie sortiert, archiviert, gelöscht und wiederhergestellt werden. Pro Bereich sind ein Wochenbudget (Soll) und **eigene Kennzahlen** möglich, jeweils mit Einheit, Aggregation (Summe, Durchschnitt oder letzter Wert), Periode (Woche oder Monat), optionalem Sollwert und Anzeige auf dem Dashboard. |
+| **Ziele** | Jedes Ziel hat Titel, Beschreibung, Start- und optionales Zieldatum, Priorität, Status, Zielwert, aktuellen Wert, Einheit und Meilensteine. Unterstützte Typen: quantitativ, zeitbasiert, prozentual, Ja/Nein, Gewohnheit (Tage pro Woche), Meilensteine und ohne Zielwert. Der Fortschritt wird abhängig vom Typ berechnet. Ziele ohne messbaren Zielwert zeigen **keine** Prozentzahl. Für jedes Ziel gibt es einen historischen Verlauf. Ziele lassen sich archivieren, löschen und wiederherstellen. |
+| **Zeiterfassung** | Start-Stopp-Timer, der auch nach dem Neuladen weiterläuft, und manuelle Einträge mit Datum, Bereich, Ziel, Dauer, Beschreibung, Menge und Kennzahl. Die Wochenansicht ist nach Tagen gruppiert. Einträge lassen sich bearbeiten und löschen, mit „Rückgängig“ und Papierkorb. Taste **N** öffnet die Schnellerfassung von jeder Seite aus. |
+| **Statistik** | Zeiträume: Woche, Monat, 12 Wochen und 12 Monate. Filter nach Bereich. Diagramme: gestapelte Balken für den Zeitverlauf, ein Ring für die Zeitverteilung, eine Linie für den Wochentrend mit Mittelwert, Soll/Ist, eine Regelmäßigkeits-Heatmap und Regelmäßigkeit je Bereich. Dazu Zielfortschritt, historische Zielentwicklung und eigene Kennzahlen in ihrer jeweiligen Einheit. CSV-Export für Zeit nach Bereich, Aktivitäten und Zielfortschritt. |
+| **Reflexion** | Private Einträge vom Typ Tag, Woche oder Erkenntnis, mit optionaler Stimmung. Einträge können mit Zielen verknüpft werden. Die Übersicht ist chronologisch nach Monaten gegliedert. Volltextsuche über Text, Titel und verknüpfte Ziele, dazu ein Typfilter. |
+| **Wochenreview** | Wird automatisch erzeugt und zeigt: erreichte Meilensteine, investierte Zeit pro Bereich im Vergleich zur Vorwoche, Fortschritt der wichtigsten Ziele mit ihrem Beitrag in dieser Woche und nicht erreichte Wochenziele. Dazu kommen ein Feld für die persönliche Reflexion und die Planung von bis zu fünf Prioritäten für die kommende Woche. Über die Navigation lassen sich frühere Wochen ansehen. |
+| **Einstellungen** | Light-, Dark- oder System-Modus, Dashboard-Widgets, JSON-Backup (Export und Import mit vollständiger Validierung), Papierkorb (wiederherstellen oder endgültig löschen) und das Zurücksetzen aller Daten. |
+| **Mobil** | Responsives Layout ab 320 px Breite, Menü als ausklappbare Sidebar und schwebender „+“-Button zum Erfassen. |
+
+### Datenprinzipien
+
+* **Nur echte Daten:** Jede Kennzahl wird aus erfassten Daten berechnet. Fehlen
+  Daten, erscheint ein leerer Zustand mit einem Hinweis. Platzhalterwerte gibt es nicht.
+* **Keine vermischten Einheiten:** Zeit (Minuten), Zielmengen und eigene
+  Kennzahlen werden getrennt ausgewertet. Diagramme zeigen jeweils nur eine Einheit.
+  Der Durchschnitt im Cockpit mittelt ausschließlich einheitenlose Erfüllungsgrade.
+* **Löschen ist umkehrbar:** Was gelöscht wird, landet im Papierkorb
+  (Soft Delete). Erst ein endgültiges Löschen entfernt die Daten. Dabei wird
+  konsistent aufgeräumt: Ein Bereich nimmt seine Ziele und Aktivitäten mit. Bei einem
+  Ziel bleiben die verknüpften Zeiten im Bereich erhalten, nur die Zielzuordnung
+  entfällt. Verknüpfungen in Reflexionen und Prioritäten werden entfernt.
+
+---
+
+## Architektur
+
+```
+src/
+├── domain/           Datenmodell + reine Geschäftslogik (ohne React, ohne Browser-APIs)
+│   ├── types.ts        Entitäten, Backup-Format, Erweiterungspunkte (SyncAdapter, ReflectionAnalyzer)
+│   ├── defaults.ts     Vorschläge für die Ersteinrichtung, Widget-Katalog, Beschriftungen
+│   ├── factories.ts    Erzeugung neuer Entitäten mit Standardwerten
+│   ├── dates.ts        Datums- und Wochenlogik (ISO-Wochen, lokale Zeitzone), deutsche Formatierung
+│   ├── progress.ts     Fortschritt je Zieltyp, historische Zielentwicklung, Fristen
+│   ├── stats.ts        Statistik-Engine (Zeitreihen, Verteilung, Soll/Ist, Regelmäßigkeit, Kennzahlen, CSV)
+│   ├── review.ts       Wochenreview, Reflexionssuche
+│   ├── selectors.ts    Abgeleitete Sichten (aktive Bereiche/Ziele), Werteprotokoll
+│   └── validation.ts   Backup-Validierung (Struktur, Wertebereiche, IDs, Referenzen)
+├── data/             Persistenz
+│   ├── db.ts           IndexedDB-Schema (via `idb`), ein Object Store je Entität
+│   └── repository.ts   CRUD, Archivieren, Papierkorb, kaskadierendes Löschen, atomarer Import
+├── state/
+│   └── store.tsx       React-Context: verbindet UI mit Repository + Domäne (IndexedDB = Single Source of Truth)
+└── ui/               Darstellung
+    ├── App.tsx         Shell: Sidebar, Hash-Routing, Theme, Onboarding-Weiche
+    ├── components/     Wiederverwendbare Bausteine (Card, Modal, Gauge, ProgressView, Diagramme, Timer, Toast/Confirm)
+    ├── forms/          Formulare für Bereich, Ziel und Aktivität (inkl. globaler Schnellerfassung)
+    ├── widgets/        Dashboard-Widgets (Registry: WidgetType → Komponente)
+    └── pages/          Cockpit, Zeiterfassung, Ziele, Lebensbereiche, Statistik, Wochenreview, Reflexion, Einstellungen
+tests/                Vitest: Domänenlogik + Repository-Lebenszyklus + Backup-Roundtrip
+```
+
+**Schichtung.** `domain` hängt von keiner anderen Schicht ab. `data` kennt nur
+`domain`. `ui` greift über `state/store.tsx` auf Daten zu und ruft die reinen
+Domänenfunktionen direkt auf, um Kennzahlen zu berechnen. Nach jeder
+Schreiboperation wird der Bestand neu aus IndexedDB geladen. Für die
+Datenmengen eines einzelnen Menschen ist das schnell genug und hält den Zustand
+garantiert konsistent.
+
+**Technologie.** React 19, TypeScript, Vite, Tailwind CSS 4 (Design-Tokens als
+CSS-Variablen für Light und Dark), Recharts, `idb` für IndexedDB und
+`lucide-react` für Icons. Routing erfolgt über Hash-URLs (`#/goals/<id>`), daher
+ist keine Serverkonfiguration nötig.
+
+**Barrierearmut.** Die App nutzt semantische Landmarks und einen Skip-Link.
+Interaktive Elemente haben `aria-label`, Statusanzeigen nutzen `aria-checked`
+bzw. `aria-pressed`, und Fortschrittsbalken haben `role="progressbar"`.
+Fokusrahmen sind deutlich sichtbar, Dialoge lassen sich mit Escape schließen
+und führen den Fokus zurück. Bei `prefers-reduced-motion` werden Animationen
+deaktiviert, Diagramme sind grundsätzlich nicht animiert. Ziffern sind
+tabellarisch gesetzt, damit Werte ruhig stehen.
+
+### Erweiterbarkeit
+
+* **Synchronisation (vorbereitet, deaktiviert):** `SyncAdapter` in
+  `domain/types.ts` definiert `push(snapshot)` und `pull()` auf Basis des
+  vollständigen `DataSnapshot`. Das Repository stellt dafür `loadAll()` und
+  `replaceAll()` bereit. In den Einstellungen ist Sync fest auf
+  `enabled: false` gesetzt. Auch ein Backup-Import kann ihn nicht aktivieren.
+* **KI-Reflexionsanalyse (nicht in v1):** Die Schnittstelle `ReflectionAnalyzer`
+  nimmt Reflexionen und Ziele entgegen. Über `runsLocally` lässt sich ein lokales
+  Modell von einem externen Dienst unterscheiden, der eine ausdrückliche
+  Zustimmung erfordern würde.
+* **Schema-Migrationen:** `DB_VERSION` (IndexedDB) und `SCHEMA_VERSION`
+  (Backup) sind getrennt versioniert.
+
+---
+
+## Datenschutz
+
+* Keine externen Requests, keine Tracker und keine Schriften aus dem Netz.
+* Die App fordert beim Browser dauerhaften Speicher an
+  (`navigator.storage.persist()`). Der Status steht unter Einstellungen.
+* Backups sind unverschlüsselte JSON-Dateien. Sie enthalten auch private
+  Reflexionen und Finanzkennzahlen und sollten entsprechend sicher abgelegt werden.
+
+## Tests
+
+```bash
+npm test
+```
+
+Die Tests decken ab:
+
+* Fortschrittsberechnung aller Zieltypen, darunter „keine Prozentzahl ohne
+  Zielwert“ und Werte über 100 %
+* historische Entwicklung, Fristen, Statistik, Kennzahl-Aggregation, CSV,
+  Wochenreview und Suche
+* den Datenlebenszyklus in IndexedDB: Erstellen, Bearbeiten, Sortieren,
+  Archivieren und Wiederherstellen, Papierkorb und Wiederherstellen,
+  kaskadierendes endgültiges Löschen
+* den Backup-Roundtrip und die Ablehnung fehlerhafter Backups
