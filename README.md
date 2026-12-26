@@ -90,8 +90,8 @@ Dropbox-Basic-Tarif reicht aus.
 4. Reiter **Settings**: den **App key** kopieren. Er ist nicht geheim, ein Redirect-URI ist nicht nötig.
 
 **Auf jedem Gerät:**
-1. *Einstellungen → Synchronisation*: App key einfügen (nur beim ersten Mal; alternativ
-   beim Build als `VITE_DROPBOX_APP_KEY` in `.env` hinterlegen).
+1. *Einstellungen → Synchronisation*: App key ist bereits in `.env` (im Repository) hinterlegt
+   und wird beim Build eingebaut. Ohne `.env` fragt die App einmalig danach.
 2. **„1. Bei Dropbox anmelden“** → erlauben → den angezeigten **Code kopieren**.
 3. Zurück in Danish OS: Code einfügen → **Verbinden**.
 4. Auf einem **zweiten Gerät** bei der Ersteinrichtung nicht „Bereiche übernehmen“
