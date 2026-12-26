@@ -124,6 +124,7 @@ export interface DailyPriority {
   text: string;
   done: boolean;
   goalId?: ID | null;
+  updatedAt?: ISODateTime;
 }
 
 export interface WeekPriority {
@@ -205,9 +206,20 @@ export interface ReflectionAnalyzer {
   analyze(entries: JournalEntry[], goals: Goal[]): Promise<{ summary: string; themes: string[] }>;
 }
 
-/** Erweiterungspunkt für eine spätere, opt-in Synchronisation. */
-export interface SyncAdapter {
-  readonly id: string;
-  push(snapshot: DataSnapshot): Promise<void>;
-  pull(): Promise<DataSnapshot | null>;
+/** Markiert einen endgültig gelöschten Eintrag, damit die Löschung auf alle Geräte übertragen wird. */
+export interface Tombstone {
+  id: ID;
+  at: ISODateTime;
+}
+
+/** Synchronisierte Daten: alles außer gerätespezifischen Einstellungen (Theme, Widgets, Timer). */
+export type SyncData = Omit<DataSnapshot, 'settings'>;
+
+/** Inhalt der Sync-Datei beim Cloud-Anbieter. */
+export interface SyncDoc {
+  app: 'danish-os-sync';
+  schemaVersion: number;
+  updatedAt: ISODateTime;
+  data: SyncData;
+  tombstones: Tombstone[];
 }

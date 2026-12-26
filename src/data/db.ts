@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Activity, Area, DailyPriority, Goal, JournalEntry, Settings, WeekPlan } from '../domain/types';
+import type { Activity, Area, DailyPriority, Goal, JournalEntry, Settings, Tombstone, WeekPlan } from '../domain/types';
 
 /**
  * IndexedDB-Schema. Jede Entität liegt in einem eigenen Object Store.
@@ -13,28 +13,38 @@ export interface DanishDB extends DBSchema {
   dailyPriorities: { key: string; value: DailyPriority; indexes: { byDate: string } };
   weekPlans: { key: string; value: WeekPlan };
   settings: { key: string; value: Settings };
+  tombstones: { key: string; value: Tombstone };
 }
 
-export type StoreName = 'areas' | 'goals' | 'activities' | 'journal' | 'dailyPriorities' | 'weekPlans' | 'settings';
-export const STORES: StoreName[] = ['areas', 'goals', 'activities', 'journal', 'dailyPriorities', 'weekPlans', 'settings'];
+export type DataStore = 'areas' | 'goals' | 'activities' | 'journal' | 'dailyPriorities' | 'weekPlans';
+export type StoreName = DataStore | 'settings';
+/** Stores mit synchronisierten Nutzdaten */
+export const DATA_STORES: DataStore[] = ['areas', 'goals', 'activities', 'journal', 'dailyPriorities', 'weekPlans'];
+export const STORES: StoreName[] = [...DATA_STORES, 'settings'];
 
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export function openDanishDB(name = 'danish-os'): Promise<IDBPDatabase<DanishDB>> {
   return openDB<DanishDB>(name, DB_VERSION, {
-    upgrade(db) {
-      db.createObjectStore('areas', { keyPath: 'id' });
-      const goals = db.createObjectStore('goals', { keyPath: 'id' });
-      goals.createIndex('byArea', 'areaId');
-      const acts = db.createObjectStore('activities', { keyPath: 'id' });
-      acts.createIndex('byDate', 'date');
-      acts.createIndex('byArea', 'areaId');
-      const journal = db.createObjectStore('journal', { keyPath: 'id' });
-      journal.createIndex('byDate', 'date');
-      const prio = db.createObjectStore('dailyPriorities', { keyPath: 'id' });
-      prio.createIndex('byDate', 'date');
-      db.createObjectStore('weekPlans', { keyPath: 'id' });
-      db.createObjectStore('settings', { keyPath: 'id' });
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) createV1(db);
+      // v2: Tombstones für geräteübergreifende Synchronisation von Löschungen
+      if (oldVersion < 2) db.createObjectStore('tombstones', { keyPath: 'id' });
     },
   });
+}
+
+function createV1(db: IDBPDatabase<DanishDB>) {
+  db.createObjectStore('areas', { keyPath: 'id' });
+  const goals = db.createObjectStore('goals', { keyPath: 'id' });
+  goals.createIndex('byArea', 'areaId');
+  const acts = db.createObjectStore('activities', { keyPath: 'id' });
+  acts.createIndex('byDate', 'date');
+  acts.createIndex('byArea', 'areaId');
+  const journal = db.createObjectStore('journal', { keyPath: 'id' });
+  journal.createIndex('byDate', 'date');
+  const prio = db.createObjectStore('dailyPriorities', { keyPath: 'id' });
+  prio.createIndex('byDate', 'date');
+  db.createObjectStore('weekPlans', { keyPath: 'id' });
+  db.createObjectStore('settings', { keyPath: 'id' });
 }

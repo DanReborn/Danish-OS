@@ -149,3 +149,29 @@ describe('Backup', () => {
     expect(res.data.settings.sync.enabled).toBe(false);
   });
 });
+
+describe('Datenbank-Upgrade', () => {
+  it('übernimmt bestehende Daten aus Version 1', async () => {
+    const { openDB } = await import('idb');
+    const v1 = await openDB('upgrade-test', 1, {
+      upgrade(db) {
+        db.createObjectStore('areas', { keyPath: 'id' });
+        const goals = db.createObjectStore('goals', { keyPath: 'id' });
+        goals.createIndex('byArea', 'areaId');
+        const acts = db.createObjectStore('activities', { keyPath: 'id' });
+        acts.createIndex('byDate', 'date');
+        acts.createIndex('byArea', 'areaId');
+        db.createObjectStore('journal', { keyPath: 'id' }).createIndex('byDate', 'date');
+        db.createObjectStore('dailyPriorities', { keyPath: 'id' }).createIndex('byDate', 'date');
+        db.createObjectStore('weekPlans', { keyPath: 'id' });
+        db.createObjectStore('settings', { keyPath: 'id' });
+      },
+    });
+    await v1.put('areas', newArea({ name: 'Bestand' }));
+    v1.close();
+    const r = await Repository.open('upgrade-test');
+    expect((await r.loadAll()).areas.map((a) => a.name)).toEqual(['Bestand']);
+    expect(await r.getTombstones()).toEqual([]);
+    r.close();
+  });
+});

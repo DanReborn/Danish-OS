@@ -140,3 +140,29 @@ h3 {
   overflow-wrap: break-word;
   hyphens: auto;
 }
+
+/* iPhone: Notch / Dynamic Island und Home-Indikator respektieren */
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+.safe-bottom {
+  bottom: calc(env(safe-area-inset-bottom) + 1.25rem);
+}
+main#main {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 6rem);
+}
+@media (min-width: 1024px) {
+  main#main {
+    padding-bottom: 2.5rem;
+  }
+}
+aside[aria-label="Hauptnavigation"] {
+  padding-top: max(env(safe-area-inset-top), 1.5rem);
+  padding-bottom: max(env(safe-area-inset-bottom), 1.5rem);
+}
+/* Kein Zoom beim Fokussieren von Eingabefeldern auf iOS (Schrift ≥ 16 px) */
+@media (max-width: 640px) {
+  .input {
+    font-size: 16px;
+  }
+}

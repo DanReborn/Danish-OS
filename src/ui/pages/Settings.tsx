@@ -7,6 +7,7 @@ import { useStore } from '../../state/store';
 import { useFeedback } from '../components/feedback';
 import { Button, Card, Empty, Field, IconButton, PageHeader, Segmented } from '../components/ui';
 import { download } from '../download';
+import { SyncPanel } from '../components/SyncPanel';
 import { WidgetConfigurator } from './Dashboard';
 
 type TrashItem = { store: 'areas' | 'goals' | 'activities' | 'journal'; id: string; label: string; kind: string; deletedAt: string };
@@ -37,7 +38,7 @@ export function SettingsPage() {
     const text = await file.text();
     const ok = await confirm({
       title: 'Backup importieren?',
-      message: 'Alle aktuellen Daten werden durch den Inhalt des Backups ersetzt. Die Datei wird vorher vollständig geprüft – bei Fehlern bleibt alles unverändert.',
+      message: 'Alle aktuellen Daten werden durch den Inhalt des Backups ersetzt – bei aktiver Synchronisation auf allen Geräten. Die Datei wird vorher vollständig geprüft; bei Fehlern bleibt alles unverändert.',
       confirmLabel: 'Importieren',
       danger: true,
     });
@@ -65,6 +66,10 @@ export function SettingsPage() {
           />
         </Card>
 
+        <Card title="Synchronisation (Dropbox)" subtitle="Hält iPhone, Mac und weitere Geräte automatisch auf dem gleichen Stand.">
+          <SyncPanel />
+        </Card>
+
         <Card title="Datenschutz & Speicherung">
           <ul className="space-y-2 text-sm text-muted">
             <li className="flex gap-2">
@@ -78,8 +83,8 @@ export function SettingsPage() {
             <li className="flex gap-2">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-ok" />
               <span>
-                Geräteübergreifende Synchronisation: <strong className="font-medium text-ink">deaktiviert</strong> (technisch vorbereitet, wird nie ungefragt
-                aktiviert).
+                Synchronisation: nur wenn du sie selbst mit deinem Dropbox verbindest. Die Sync-Datei liegt unverschlüsselt in deinem
+                Dropbox-App-Ordner.
               </span>
             </li>
           </ul>
@@ -209,7 +214,7 @@ function DangerZone() {
         <Button
           variant="danger"
           onClick={async () => {
-            if (!(await confirm({ title: 'Wirklich alles löschen?', message: 'Alle Bereiche, Ziele, Aktivitäten und Reflexionen werden unwiderruflich gelöscht.', confirmLabel: 'Alles löschen', danger: true })))
+            if (!(await confirm({ title: 'Wirklich alles löschen?', message: 'Alle Bereiche, Ziele, Aktivitäten und Reflexionen werden unwiderruflich gelöscht – bei aktiver Synchronisation auch auf allen anderen Geräten.', confirmLabel: 'Alles löschen', danger: true })))
               return;
             await resetAll();
             window.location.hash = '/dashboard';

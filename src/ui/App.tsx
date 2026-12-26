@@ -18,6 +18,7 @@ import { useStore } from '../state/store';
 import { CaptureProvider, useCapture } from './forms/ActivityForm';
 import { FeedbackProvider } from './components/feedback';
 import { fmtClock, useElapsed } from './components/Timer';
+import { SyncIndicator } from './components/SyncPanel';
 import { Button, cx } from './components/ui';
 import { Onboarding } from './pages/Onboarding';
 import { DashboardPage } from './pages/Dashboard';
@@ -119,7 +120,7 @@ function Shell() {
       </a>
 
       {/* Mobile Kopfzeile */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="safe-top sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 pb-3 backdrop-blur lg:hidden">
         <Brand />
         <button type="button" aria-label="Menü öffnen" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="rounded-lg p-2 text-muted hover:text-ink">
           <Menu size={20} />
@@ -167,8 +168,9 @@ function Shell() {
         </nav>
         <div className="mt-auto space-y-3">
           <TimerIndicator />
+          <SyncIndicator />
           <ThemeToggle />
-          <p className="px-2 text-[11px] leading-relaxed text-faint">Alle Daten bleiben lokal auf diesem Gerät.</p>
+          <p className="px-2 text-[11px] leading-relaxed text-faint">Deine Daten gehören dir – lokal gespeichert, Sync nur mit deinem Dropbox.</p>
         </div>
       </aside>
 
@@ -181,7 +183,7 @@ function Shell() {
         type="button"
         aria-label="Aktivität erfassen"
         onClick={() => openActivity()}
-        className="fixed bottom-5 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-bg shadow-lg lg:hidden"
+        className="safe-bottom fixed right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-ink text-bg shadow-lg lg:hidden"
       >
         <Plus size={24} />
       </button>

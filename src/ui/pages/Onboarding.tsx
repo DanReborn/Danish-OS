@@ -1,13 +1,23 @@
-import { Check } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Cloud } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { SUGGESTED_AREAS } from '../../domain/defaults';
 import { useStore } from '../../state/store';
 import { AreaBadge } from '../components/icons';
+import { SyncPanel } from '../components/SyncPanel';
+import { useSync } from '../../state/sync';
 import { Button, cx } from '../components/ui';
 
 /** Ersteinrichtung: Vorschläge auswählen – alles ist später frei änderbar. */
 export function Onboarding() {
-  const { completeOnboarding } = useStore();
+  const { data, completeOnboarding, updateSettings } = useStore();
+  const sync = useSync();
+  const [showSync, setShowSync] = useState(false);
+  const [synced, setSynced] = useState(false);
+
+  // Zweites Gerät: Nach dem ersten Sync mit vorhandenen Daten direkt ins Cockpit.
+  useEffect(() => {
+    if (synced && data.areas.length > 0) void updateSettings({ onboarded: true });
+  }, [synced, data.areas.length, updateSettings]);
   const [selected, setSelected] = useState<Set<string>>(() => new Set(SUGGESTED_AREAS.map((a) => a.name)));
   const [busy, setBusy] = useState(false);
 
@@ -66,6 +76,26 @@ export function Onboarding() {
         </Button>
         <span className="text-xs text-faint">Du kannst ein Backup auch später unter Einstellungen importieren.</span>
       </div>
+
+      {sync.available && (
+        <section className="mt-10 rounded-xl border border-line bg-surface p-5">
+          <button type="button" className="flex w-full items-center gap-3 text-left" aria-expanded={showSync} onClick={() => setShowSync((v) => !v)}>
+            <Cloud size={18} className="text-muted" />
+            <span className="flex-1">
+              <span className="block text-sm font-medium">Danish OS schon auf einem anderen Gerät?</span>
+              <span className="block text-xs text-muted">Mit Dropbox verbinden und deine Daten übernehmen – statt die Bereiche neu anzulegen.</span>
+            </span>
+          </button>
+          {showSync && (
+            <div className="mt-5 border-t border-line pt-5">
+              <SyncPanel onSynced={() => setSynced(true)} />
+              {synced && data.areas.length === 0 && (
+                <p className="mt-3 text-xs text-muted">In deiner Dropbox liegen noch keine Daten. Wähle oben deine Bereiche – sie werden ab jetzt synchronisiert.</p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

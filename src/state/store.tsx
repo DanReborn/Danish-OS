@@ -18,10 +18,16 @@ import type {
 
 type LifecycleStore = 'areas' | 'goals' | 'activities' | 'journal';
 
+/** Wird nach jeder lokalen Änderung ausgelöst – die Synchronisation hört darauf. */
+export const CHANGE_EVENT = 'danish-os:changed';
+
 export interface Store {
   data: DataSnapshot;
   ready: boolean;
   persisted: boolean | null;
+  /** Direkter Zugriff für die Synchronisation */
+  repository: Repository | null;
+  reload(): Promise<void>;
   completeOnboarding(areaNames: string[]): Promise<void>;
   saveArea(a: Area): Promise<void>;
   moveArea(id: string, dir: -1 | 1): Promise<void>;
@@ -109,6 +115,7 @@ export function StoreProvider({ children, dbName }: { children: ReactNode; dbNam
     async <T,>(fn: (r: Repository) => Promise<T>): Promise<T> => {
       const res = await fn(repo());
       await reload();
+      window.dispatchEvent(new Event(CHANGE_EVENT));
       return res;
     },
     [reload],
@@ -121,6 +128,8 @@ export function StoreProvider({ children, dbName }: { children: ReactNode; dbNam
       data,
       ready,
       persisted,
+      repository: repoRef.current,
+      reload,
 
       completeOnboarding: (names) =>
         run(async (r) => {
@@ -223,7 +232,7 @@ export function StoreProvider({ children, dbName }: { children: ReactNode; dbNam
         }
         const res = validateBackup(parsed);
         if (!res.ok) return res;
-        await run((r) => r.replaceAll(res.data));
+        await run((r) => r.replaceAll(res.data, { markNewest: true }));
         return { ok: true as const };
       },
 
@@ -232,7 +241,7 @@ export function StoreProvider({ children, dbName }: { children: ReactNode; dbNam
           r.replaceAll({ areas: [], goals: [], activities: [], journal: [], dailyPriorities: [], weekPlans: [], settings: defaultSettings() }),
         ),
     };
-  }, [data, ready, persisted, run]);
+  }, [data, ready, persisted, run, reload]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

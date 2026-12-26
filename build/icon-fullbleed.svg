@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2026"/>
+      <stop offset="1" stop-color="#0c0e11"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g transform="translate(512 540)">
+    <circle r="250" fill="none" stroke="#2a3038" stroke-width="34" stroke-dasharray="1178 2000" stroke-linecap="round" transform="rotate(135)"/>
+    <circle r="250" fill="none" stroke="#e7e8ea" stroke-width="34" stroke-dasharray="760 2000" stroke-linecap="round" transform="rotate(135)"/>
+    <g stroke="#8a9099" stroke-width="10" stroke-linecap="round">
+      <line x1="0" y1="-195" x2="0" y2="-170" transform="rotate(-135)"/>
+      <line x1="0" y1="-195" x2="0" y2="-170" transform="rotate(-81)"/>
+      <line x1="0" y1="-195" x2="0" y2="-170" transform="rotate(-27)"/>
+      <line x1="0" y1="-195" x2="0" y2="-170" transform="rotate(27)"/>
+      <line x1="0" y1="-195" x2="0" y2="-170" transform="rotate(81)"/>
+      <line x1="0" y1="-195" x2="0" y2="-170" transform="rotate(135)"/>
+    </g>
+    <line x1="0" y1="0" x2="0" y2="-215" stroke="#e0384f" stroke-width="22" stroke-linecap="round" transform="rotate(48)"/>
+    <circle r="34" fill="#e0384f"/>
+  </g>
+</svg>
