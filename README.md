@@ -86,7 +86,7 @@ Dropbox-Basic-Tarif reicht aus.
 **Einmalig: Dropbox-App anlegen (ca. 3 Minuten)**
 1. https://www.dropbox.com/developers/apps → **Create app**.
 2. *Scoped access* → *App folder* → Name, z. B. `DanishOS-<dein-name>` → **Create app**.
-3. Reiter **Permissions**: `files.content.read` und `files.content.write` anhaken → **Submit**.
+3. Reiter **Permissions**: `files.metadata.read`, `files.content.read` und `files.content.write` anhaken → **Submit**.
 4. Reiter **Settings**: den **App key** kopieren. Er ist nicht geheim, ein Redirect-URI ist nicht nötig.
 
 **Auf jedem Gerät:**
